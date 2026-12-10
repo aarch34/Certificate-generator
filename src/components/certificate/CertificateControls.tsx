@@ -2,14 +2,51 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FileText, Image, Download, CheckCircle, AlertCircle } from 'lucide-react';
+import { FileText, Image, CheckCircle, AlertCircle } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 import { jsPDF } from 'jspdf';
+
+import {
+  CERTIFICATE_WIDTH,
+  CERTIFICATE_HEIGHT,
+  CERTIFICATE_PRINT_AREA_ID,
+  formatDisplayName,
+} from './CertificateTemplate';
 
 interface CertificateControlsProps {
   certificateRef: React.RefObject<HTMLDivElement | null>;
   participantName: string;
 }
+
+// Render the full-size certificate (ignoring the on-screen preview scale) to a canvas.
+const renderCertificate = (element: HTMLElement) =>
+  html2canvas(element, {
+    scale: 2,
+    useCORS: true,
+    backgroundColor: '#000000',
+    logging: false,
+    windowWidth: CERTIFICATE_WIDTH,
+    windowHeight: CERTIFICATE_HEIGHT,
+    onclone: (clonedDoc) => {
+      const clonedArea = clonedDoc.getElementById(CERTIFICATE_PRINT_AREA_ID);
+      if (clonedArea) {
+        clonedArea.style.transform = 'none';
+        if (clonedArea.parentElement) {
+          clonedArea.parentElement.style.transform = 'none';
+          clonedArea.parentElement.style.width = `${CERTIFICATE_WIDTH}px`;
+          clonedArea.parentElement.style.height = `${CERTIFICATE_HEIGHT}px`;
+          clonedArea.parentElement.style.borderRadius = '0';
+        }
+      }
+    },
+  });
+
+const formatFileName = (name: string, extension: string) => {
+  const cleanName = formatDisplayName(name)
+    .replace(/\s+/g, '-')
+    .replace(/[^a-zA-Z0-9-]/g, ''); // strip filename-unsafe characters
+  return `Chess-Tournament-Participation-Certificate-${cleanName}.${extension}`;
+};
 
 export const CertificateControls: React.FC<CertificateControlsProps> = ({
   certificateRef,
@@ -21,15 +58,6 @@ export const CertificateControls: React.FC<CertificateControlsProps> = ({
     text: '',
     type: '',
   });
-
-  const formatFileName = (name: string, extension: string) => {
-    // Format name: trim, replace multi-spaces with single space, replace spaces with hyphens
-    const cleanName = name
-      .trim()
-      .replace(/\s+/g, '-')
-      .replace(/[^a-zA-Z0-9-]/g, ''); // strip any system filename unsafe characters
-    return `Project-Yodha-Certificate-${cleanName}.${extension}`;
-  };
 
   const showNotification = (text: string, type: 'success' | 'error') => {
     setStatusMessage({ text, type });
@@ -44,40 +72,18 @@ export const CertificateControls: React.FC<CertificateControlsProps> = ({
     setStatusMessage({ text: 'Generating PNG image...', type: '' });
 
     try {
-      const element = certificateRef.current;
-
-      const canvas = await html2canvas(element, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        windowWidth: 1024,
-        windowHeight: 723,
-        onclone: (clonedDoc) => {
-          const clonedArea = clonedDoc.getElementById('yodha-certificate-print-area');
-          if (clonedArea) {
-            clonedArea.style.transform = 'none';
-            if (clonedArea.parentElement) {
-              clonedArea.parentElement.style.transform = 'none';
-              clonedArea.parentElement.style.width = '1024px';
-              clonedArea.parentElement.style.height = '723px';
-            }
-          }
-        },
-      });
-
-      const imgData = canvas.toDataURL('image/png');
+      const canvas = await renderCertificate(certificateRef.current);
       const link = document.createElement('a');
-      link.href = imgData;
+      link.href = canvas.toDataURL('image/png');
       link.download = formatFileName(participantName, 'png');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      showNotification('PNG certificate downloaded successfully!', 'success');
+
+      showNotification('PNG certificate downloaded!', 'success');
     } catch (error) {
       console.error('Error generating PNG:', error);
-      showNotification('Failed to generate PNG certificate.', 'error');
+      showNotification('Could not generate the PNG. Please try again.', 'error');
     } finally {
       setDownloadingPNG(false);
     }
@@ -89,66 +95,45 @@ export const CertificateControls: React.FC<CertificateControlsProps> = ({
     setStatusMessage({ text: 'Generating PDF document...', type: '' });
 
     try {
-      const element = certificateRef.current;
-
-      const canvas = await html2canvas(element, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        windowWidth: 1024,
-        windowHeight: 723,
-        onclone: (clonedDoc) => {
-          const clonedArea = clonedDoc.getElementById('yodha-certificate-print-area');
-          if (clonedArea) {
-            clonedArea.style.transform = 'none';
-            if (clonedArea.parentElement) {
-              clonedArea.parentElement.style.transform = 'none';
-              clonedArea.parentElement.style.width = '1024px';
-              clonedArea.parentElement.style.height = '723px';
-            }
-          }
-        },
-      });
-
+      const canvas = await renderCertificate(certificateRef.current);
       const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      
-      // A4 Landscape dimensions: 297mm x 210mm
+
+      // The certificate is US Letter landscape (11 x 8.5 in), same ratio as the Canva design.
       const pdf = new jsPDF({
         orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4',
+        unit: 'in',
+        format: 'letter',
         compress: true,
       });
-
-      pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+      pdf.addImage(imgData, 'JPEG', 0, 0, 11, 8.5, undefined, 'FAST');
       pdf.save(formatFileName(participantName, 'pdf'));
-      
-      showNotification('PDF certificate downloaded successfully!', 'success');
+
+      showNotification('PDF certificate downloaded!', 'success');
     } catch (error) {
       console.error('Error generating PDF:', error);
-      showNotification('Failed to generate PDF certificate.', 'error');
+      showNotification('Could not generate the PDF. Please try again.', 'error');
     } finally {
       setDownloadingPDF(false);
     }
   };
 
+  const busy = downloadingPDF || downloadingPNG;
+
   return (
     <div className="flex flex-col items-center space-y-4 w-full max-w-md mt-6 px-4">
-      {/* Dynamic Status / Progress Alert */}
       {statusMessage.text && (
         <div
           className={`flex items-center space-x-2 text-sm px-4 py-2.5 rounded-full border transition-all duration-300 ${
             statusMessage.type === 'success'
-              ? 'bg-[#1b3a24]/85 text-emerald-300 border-emerald-500/40'
+              ? 'bg-[#241d14]/90 text-[#fcf6ba] border-[#d4af37]/50'
               : statusMessage.type === 'error'
-              ? 'bg-red-950/80 text-rose-300 border-rose-500/30'
-              : 'bg-[#142a1b]/90 text-zinc-300 border-[#d4af37]/30'
+                ? 'bg-red-950/80 text-rose-300 border-rose-500/30'
+                : 'bg-[#17130e]/90 text-zinc-300 border-[#d4af37]/30'
           }`}
           role="status"
           aria-live="polite"
         >
-          {statusMessage.type === 'success' && <CheckCircle className="w-4 h-4 text-emerald-400" />}
+          {statusMessage.type === 'success' && <CheckCircle className="w-4 h-4 text-[#d4af37]" />}
           {statusMessage.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-400" />}
           {!statusMessage.type && (
             <div className="w-3.5 h-3.5 border-2 border-t-transparent border-[#d4af37] rounded-full animate-spin" />
@@ -157,56 +142,52 @@ export const CertificateControls: React.FC<CertificateControlsProps> = ({
         </div>
       )}
 
-      {/* Button controls */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-        {/* PDF Download Button */}
+        {/* PDF */}
         <motion.button
           onClick={handleDownloadPDF}
-          disabled={downloadingPDF || downloadingPNG}
+          disabled={busy}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          className="relative group overflow-hidden rounded-xl p-[2px] transition-all disabled:opacity-50 disabled:pointer-events-none"
+          className="relative group overflow-hidden rounded-xl p-[2px] transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
         >
-          {/* Animated golden gradient border */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#aa771c] via-[#fcf6ba] to-[#b38728] opacity-70 group-hover:opacity-100 transition-opacity duration-300" />
-          
-          <div className="relative flex items-center justify-center space-x-2.5 bg-[#0b170e] hover:bg-[#0f2214] text-white px-6 py-3.5 rounded-[10px] transition-colors font-semibold font-sans tracking-wide">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#aa771c] via-[#fcf6ba] to-[#b38728] opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className="relative flex items-center justify-center space-x-2.5 bg-[#0f0d0a] hover:bg-[#17130e] text-[#fcf6ba] px-6 py-3.5 rounded-[10px] transition-colors font-semibold font-sans tracking-wide">
             {downloadingPDF ? (
               <div className="w-5 h-5 border-2 border-t-transparent border-[#d4af37] rounded-full animate-spin" />
             ) : (
-              <FileText className="w-5 h-5 text-[#d4af37] group-hover:animate-bounce" />
+              <FileText className="w-5 h-5 text-[#d4af37]" />
             )}
             <span>Download PDF</span>
           </div>
         </motion.button>
 
-        {/* PNG Download Button */}
+        {/* PNG */}
         <motion.button
           onClick={handleDownloadPNG}
-          disabled={downloadingPDF || downloadingPNG}
+          disabled={busy}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          className="relative group overflow-hidden rounded-xl p-[2px] transition-all disabled:opacity-50 disabled:pointer-events-none"
+          className="relative group overflow-hidden rounded-xl p-[2px] transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
         >
-          {/* Subtle gold gradient border */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#d4af37] to-[#1b3a24] opacity-50 group-hover:opacity-100 transition-opacity duration-300" />
-          
-          <div className="relative flex items-center justify-center space-x-2.5 bg-[#142a1b] hover:bg-[#1b3a24] text-white px-6 py-3.5 rounded-[10px] transition-colors font-semibold font-sans tracking-wide shadow-lg border border-[#d4af37]/20">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#d4af37] to-[#241d14] opacity-60 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className="relative flex items-center justify-center space-x-2.5 bg-[#17130e] hover:bg-[#241d14] text-[#f5efe3] px-6 py-3.5 rounded-[10px] transition-colors font-semibold font-sans tracking-wide">
             {downloadingPNG ? (
               <div className="w-5 h-5 border-2 border-t-transparent border-white rounded-full animate-spin" />
             ) : (
-              <Image className="w-5 h-5 text-[#ffd700] group-hover:scale-110 transition-transform" />
+              // eslint-disable-next-line jsx-a11y/alt-text
+              <Image className="w-5 h-5 text-[#fcf6ba]" />
             )}
             <span>Download PNG</span>
           </div>
         </motion.button>
       </div>
 
-      {/* Security note / high quality label */}
       <span className="text-[10px] text-zinc-500 font-sans uppercase tracking-wider text-center">
-        High Resolution Print-Ready Files • Generated Client-Side
+        High-resolution, print-ready files &bull; Generated on your device
       </span>
     </div>
   );
 };
+
 export default CertificateControls;
