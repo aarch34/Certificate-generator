@@ -3,21 +3,21 @@
 @theme {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-serif: var(--font-cinzel), Georgia, serif;
-  
+
   --color-gold-light: #fcf6ba;
   --color-gold: #d4af37;
   --color-gold-dark: #aa771c;
-  
-  --color-army-black: #040906;
-  --color-army-dark: #07120a;
-  --color-army-green: #112819;
-  --color-army-light: #1b3d27;
+  --color-gold-soft: #e0ba7a;
+
+  --color-board-black: #070605;
+  --color-board-dark: #0f0d0a;
+  --color-board-panel: #17130e;
+  --color-board-light: #241d14;
 }
 
-/* Custom background grid & animations */
 :root {
-  --background: #040906;
-  --foreground: #f8fcf9;
+  --background: #070605;
+  --foreground: #f5efe3;
 }
 
 body {
@@ -44,15 +44,28 @@ body {
   }
 }
 
-/* Metallic Gold Border Gradient */
-.border-gold-gradient {
-  border-color: transparent;
-  border-image: linear-gradient(135deg, #bf953f 0%, #fcf6ba 30%, #b38728 70%, #aa771c 100%) 1;
+/* Faint chessboard pattern used behind the page */
+.chessboard-bg {
+  background-image: conic-gradient(
+    rgba(212, 175, 55, 0.07) 90deg,
+    transparent 90deg 180deg,
+    rgba(212, 175, 55, 0.07) 180deg 270deg,
+    transparent 270deg
+  );
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at center, black 10%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 10%, transparent 75%);
 }
 
-/* Luxury Glass Card */
+/* Thin chessboard strip used as a divider */
+.chess-strip {
+  background-image: linear-gradient(90deg, #d4af37 50%, transparent 50%);
+  background-size: 16px 100%;
+}
+
+/* Luxury Glass Cards */
 .glass-panel {
-  background: rgba(7, 18, 10, 0.75);
+  background: rgba(15, 13, 10, 0.78);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(212, 175, 55, 0.2);
@@ -60,26 +73,17 @@ body {
 }
 
 .glass-panel-gold {
-  background: linear-gradient(180deg, rgba(17, 40, 25, 0.8) 0%, rgba(7, 18, 10, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(36, 29, 20, 0.85) 0%, rgba(10, 9, 7, 0.92) 100%);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(212, 175, 55, 0.28);
+  border: 1px solid rgba(212, 175, 55, 0.3);
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(252, 246, 186, 0.15);
 }
 
-/* Card Glow Utility */
-.gold-glow-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.gold-glow-hover:hover {
-  box-shadow: 0 0 35px rgba(212, 175, 55, 0.3);
-  border-color: rgba(212, 175, 55, 0.6);
-  transform: translateY(-2px);
-}
-
-/* Button Glow Animations */
+/* Button Glow Animation */
 @keyframes gold-pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 20px rgba(212, 175, 55, 0.35);
   }
   50% {
@@ -91,26 +95,6 @@ body {
   animation: gold-pulse 2.5s infinite;
 }
 
-/* Flag waving effect for loading screen */
-@keyframes flag-wave {
-  0% {
-    transform: rotate(0deg) translateY(0px) skewX(0deg);
-  }
-  25% {
-    transform: rotate(0.8deg) translateY(-2px) skewX(0.5deg);
-  }
-  75% {
-    transform: rotate(-0.8deg) translateY(2px) skewX(-0.5deg);
-  }
-  100% {
-    transform: rotate(0deg) translateY(0px) skewX(0deg);
-  }
-}
-
-.animate-flag-wave {
-  animation: flag-wave 3s ease-in-out infinite;
-}
-
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
@@ -118,11 +102,11 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #040906;
+  background: #070605;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #112819;
+  background: #241d14;
   border-radius: 4px;
 }
 
@@ -130,8 +114,9 @@ body {
   background: #d4af37;
 }
 
-/* High Contrast and Focus States */
-input:focus-visible {
+/* Focus states */
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid #d4af37;
   outline-offset: 1px;
 }
@@ -139,4 +124,11 @@ input:focus-visible {
 button:focus-visible {
   outline: 2px solid #d4af37;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-gold-gradient,
+  .animate-gold-glow {
+    animation: none;
+  }
 }

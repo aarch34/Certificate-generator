@@ -2,106 +2,121 @@
 
 import React, { forwardRef } from 'react';
 
+// Native size of the Canva participation certificate (US Letter landscape, 1056 x 816).
+export const CERTIFICATE_WIDTH = 1056;
+export const CERTIFICATE_HEIGHT = 816;
+export const CERTIFICATE_PRINT_AREA_ID = 'chess-certificate-print-area';
+
 export interface CertificateTemplateProps {
   name: string;
+  category: string;
   scale?: number;
   fontStyle?: 'script' | 'serif' | 'cinzel';
 }
 
-export const CertificateTemplate = forwardRef<HTMLDivElement, CertificateTemplateProps>(
-  ({ name, scale = 1, fontStyle = 'script' }, ref) => {
-    const nameTrimmed = name ? name.trim() : '';
-    
-    // Format name so every word starts with a capital letter regardless of input case
-    const formatDisplayName = (rawName: string) => {
-      if (!rawName) return 'Jonathan Patterson';
-      return rawName
-        .trim()
-        .split(/\s+/)
-        .map((word) => {
-          if (!word) return '';
-          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-        })
-        .join(' ');
-    };
+// Capitalise the first letter of every word, whatever case the participant typed.
+export const formatDisplayName = (rawName: string) => {
+  if (!rawName) return 'Your Name';
+  return rawName
+    .trim()
+    .split(/\s+/)
+    .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : ''))
+    .join(' ');
+};
 
-    const displayName = formatDisplayName(nameTrimmed);
+export const CertificateTemplate = forwardRef<HTMLDivElement, CertificateTemplateProps>(
+  ({ name, category, scale = 1, fontStyle = 'script' }, ref) => {
+    const displayName = formatDisplayName(name);
     const length = displayName.length;
 
-    // Dynamic sizing tailored for Great Vibes Calligraphy Script
-    let fontSizeStyle: React.CSSProperties = { fontSize: '62px' };
-    if (length > 35) {
-      fontSizeStyle = { fontSize: '34px' };
-    } else if (length > 25) {
-      fontSizeStyle = { fontSize: '44px' };
-    } else if (length > 18) {
-      fontSizeStyle = { fontSize: '52px' };
-    }
+    // Shrink long names so they stay on one line inside the name area.
+    let nameFontSize = fontStyle === 'script' ? 64 : 46;
+    if (length > 32) nameFontSize = fontStyle === 'script' ? 40 : 30;
+    else if (length > 24) nameFontSize = fontStyle === 'script' ? 48 : 36;
+    else if (length > 18) nameFontSize = fontStyle === 'script' ? 56 : 40;
 
-    const getFontFamily = () => {
-      switch (fontStyle) {
-        case 'serif':
-          return 'var(--font-playfair), Georgia, serif';
-        case 'cinzel':
-          return 'var(--font-cinzel), serif';
-        case 'script':
-        default:
-          return 'var(--font-great-vibes), cursive';
-      }
-    };
+    const fontFamily =
+      fontStyle === 'serif'
+        ? 'var(--font-playfair), Georgia, serif'
+        : fontStyle === 'cinzel'
+          ? 'var(--font-cinzel), serif'
+          : 'var(--font-great-vibes), cursive';
 
     return (
       <div
-        className="relative overflow-hidden select-none bg-white shadow-2xl transition-all duration-300 rounded-lg"
+        className="relative overflow-hidden select-none bg-black shadow-2xl transition-all duration-300 rounded-lg"
         style={{
-          width: `${1024 * scale}px`,
-          height: `${723 * scale}px`,
+          width: `${CERTIFICATE_WIDTH * scale}px`,
+          height: `${CERTIFICATE_HEIGHT * scale}px`,
           margin: '0 auto',
         }}
       >
-        {/* Printable Canvas Area */}
+        {/* Printable area, always laid out at full size and scaled down for preview */}
         <div
           ref={ref}
-          id="yodha-certificate-print-area"
-          className="relative bg-white"
+          id={CERTIFICATE_PRINT_AREA_ID}
+          className="relative bg-black"
           style={{
-            width: '1024px',
-            height: '723px',
+            width: `${CERTIFICATE_WIDTH}px`,
+            height: `${CERTIFICATE_HEIGHT}px`,
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}
         >
-          {/* Base Certificate Background Image */}
+          {/* Canva certificate background (name and category areas left blank) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/Green-Illustrated-Floral-Achievement-Certificate.png"
-            alt="Project Yodha Certificate Template"
+            src="/chess-participation-certificate.jpg"
+            alt="PHF Nagaprakash Memorial Chess Tournament participation certificate"
             className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           />
 
-          {/* NAME OVERLAY LAYER - Centered precisely over the right-side text content area */}
+          {/* Participant name, between "proudly presented to" and the event line */}
           <div
             className="absolute flex items-center justify-center text-center pointer-events-none"
-            style={{
-              left: '320px',
-              width: '665px',
-              top: '255px',
-              height: '125px',
-            }}
+            style={{ left: '170px', width: '716px', top: '352px', height: '72px' }}
           >
             <span
-              className="w-full text-center inline-block tracking-normal text-[#d4af37] font-medium"
               style={{
-                fontFamily: getFontFamily(),
-                ...fontSizeStyle,
+                fontFamily,
+                fontSize: `${nameFontSize}px`,
                 lineHeight: 1.1,
-                wordBreak: 'break-word',
-                maxHeight: '100%',
-                color: '#d4af37',
-                textAlign: 'center',
-                textShadow: '0px 1px 1px rgba(180, 130, 20, 0.3)',
+                color: '#e0ba7a',
+                whiteSpace: 'nowrap',
+                textShadow: '0 2px 6px rgba(0, 0, 0, 0.6)',
               }}
             >
               {displayName}
+            </span>
+          </div>
+
+          {/* Gold rule under the name, matching the certificate's other rules */}
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              left: '298px',
+              width: '460px',
+              top: '426px',
+              height: '1.5px',
+              background: 'linear-gradient(90deg, transparent, #e0ba7a 15%, #e0ba7a 85%, transparent)',
+            }}
+          />
+
+          {/* Category line */}
+          <div
+            className="absolute flex items-center justify-center text-center pointer-events-none"
+            style={{ left: '170px', width: '716px', top: '434px', height: '30px' }}
+          >
+            <span
+              style={{
+                fontFamily: 'var(--font-montserrat), sans-serif',
+                fontSize: '20px',
+                color: '#e8ddc2',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              for participating in the{' '}
+              <span style={{ fontWeight: 700, color: '#e0ba7a' }}>{category}</span> category
             </span>
           </div>
         </div>
@@ -112,4 +127,3 @@ export const CertificateTemplate = forwardRef<HTMLDivElement, CertificateTemplat
 
 CertificateTemplate.displayName = 'CertificateTemplate';
 export default CertificateTemplate;
-

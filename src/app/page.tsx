@@ -1,111 +1,126 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { Shield, Award, Medal, Star, RefreshCw, User } from 'lucide-react';
+import {
+  ChessKing,
+  ChessKnight,
+  ChessRook,
+  Crown,
+  Award,
+  CalendarDays,
+  MapPin,
+  RefreshCw,
+  User,
+  Users,
+  AlertCircle,
+} from 'lucide-react';
 
-import { nameSchema, NameFormValues } from '@/lib/validation';
+import {
+  participantSchema,
+  ParticipantFormInput,
+  ParticipantFormValues,
+  CATEGORIES,
+  getCategoryLabel,
+} from '@/lib/validation';
 import { useWindowSize } from '@/hooks/useWindowSize';
-import { RCSBLogoSVG } from '@/components/icons/RCSBLogoSVG';
-import { YodhaLogoSVG } from '@/components/icons/YodhaLogoSVG';
 import { Loader } from '@/components/ui/loader';
-import { CertificateTemplate } from '@/components/certificate/CertificateTemplate';
+import {
+  CertificateTemplate,
+  CERTIFICATE_WIDTH,
+  CERTIFICATE_HEIGHT,
+} from '@/components/certificate/CertificateTemplate';
 import { CertificateControls } from '@/components/certificate/CertificateControls';
 
 export default function Home() {
   const [appState, setAppState] = useState<'landing' | 'loading' | 'certificate'>('landing');
-  const [validatedName, setValidatedName] = useState('');
-  const [fontStyle, setFontStyle] = useState<'serif' | 'cinzel' | 'script'>('script');
+  const [participant, setParticipant] = useState<ParticipantFormValues | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
   const { width } = useWindowSize();
 
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
-    reset,
-  } = useForm<NameFormValues>({
-    resolver: zodResolver(nameSchema),
+  } = useForm<ParticipantFormInput, unknown, ParticipantFormValues>({
+    resolver: zodResolver(participantSchema),
     defaultValues: { name: '' },
   });
 
-  // Calculate certificate scaling to fit viewport (template is 1024px x 723px)
-  const padding = width < 480 ? 12 : width < 640 ? 20 : 32;
-  const certificateScale = Math.min((width - padding) / 1024, 1);
-  const scaledHeight = 723 * certificateScale;
+  const selectedCategory = useWatch({ control, name: 'category' });
 
-  const onSubmit = (data: NameFormValues) => {
-    // Save the formatted (trimmed & cleaned) name
-    setValidatedName(data.name);
-    // Enter loading state
+  // Scale the certificate preview to fit the viewport.
+  const padding = width < 480 ? 12 : width < 640 ? 20 : 32;
+  const certificateScale = Math.min((width - padding) / CERTIFICATE_WIDTH, 1);
+  const scaledHeight = CERTIFICATE_HEIGHT * certificateScale;
+
+  const onSubmit = (data: ParticipantFormValues) => {
+    setParticipant(data);
     setAppState('loading');
   };
 
   useEffect(() => {
     if (appState !== 'loading') return;
 
-    // Simulate certificate generation / assembly (2 seconds duration)
     const timer = setTimeout(() => {
       setAppState('certificate');
-      
-      // Fire confetti celebration burst!
       setTimeout(() => {
         confetti({
           particleCount: 120,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ['#d4af37', '#ffd700', '#1b3a24', '#ff9933', '#128807'],
+          colors: ['#d4af37', '#fcf6ba', '#e0ba7a', '#ffffff', '#1a1a1a'],
         });
       }, 300);
-    }, 2000);
+    }, 1800);
 
     return () => clearTimeout(timer);
   }, [appState]);
 
-  const handleReset = () => {
-    reset();
-    setValidatedName('');
+  // Go back to the form with the previous details still filled in, so a typo is easy to fix.
+  const handleEdit = () => {
+    setParticipant(null);
     setAppState('landing');
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between min-h-screen relative overflow-hidden bg-[#040906]">
-      {/* Background Decorative Layer: Ambient Radial Gold Light & Subtle Mesh */}
+    <div className="flex-1 flex flex-col justify-between min-h-screen relative overflow-hidden bg-[#070605]">
+      {/* Background: faint chessboard and a warm gold glow */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#d4af37]/18 via-[#0e2716]/40 to-transparent blur-3xl opacity-80" />
-        <div className="absolute inset-0 opacity-[0.04] bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:24px_24px]" />
+        <div className="absolute inset-0 chessboard-bg" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#d4af37]/20 via-[#241d14]/30 to-transparent blur-3xl opacity-80" />
       </div>
-      
-      {/* HEADER BAR */}
-      <header className="relative z-20 w-full px-4 sm:px-10 py-3 sm:py-4 flex justify-between items-center border-b border-[#d4af37]/20 bg-[#040906]/85 backdrop-blur-xl shadow-lg">
-        <div className="flex items-center space-x-3 sm:space-x-6">
-          <motion.div whileHover={{ scale: 1.03 }} className="p-1 rounded-xl bg-white/5 border border-[#d4af37]/20 shadow-md">
-            <img src="/RCSB-Logo.png" alt="RCSB Logo" className="h-8 sm:h-11 object-contain" />
-          </motion.div>
-          <div className="h-6 sm:h-7 w-[1px] bg-[#d4af37]/30" />
-          <motion.div whileHover={{ scale: 1.03 }} className="p-1 rounded-xl bg-white/5 border border-[#d4af37]/20 shadow-md">
-            <img src="/RUAS-logo.png" alt="RUAS Logo" className="h-8 sm:h-11 object-contain px-1" />
-          </motion.div>
+
+      {/* HEADER */}
+      <header className="relative z-20 w-full px-4 sm:px-10 py-3 sm:py-4 flex justify-between items-center border-b border-[#d4af37]/20 bg-[#070605]/85 backdrop-blur-xl shadow-lg">
+        <div className="flex items-center space-x-3">
+          <div className="p-1 rounded-xl bg-white/5 border border-[#d4af37]/20 shadow-md">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/RCSB-Logo.png" alt="Rotaract Club of Swarna Bengaluru logo" className="h-8 sm:h-11 object-contain" />
+          </div>
+          <span className="hidden sm:block text-[11px] uppercase tracking-[0.2em] font-semibold text-[#fcf6ba]/80 leading-tight">
+            Rotaract Club of
+            <br />
+            Swarna Bengaluru
+          </span>
         </div>
-        
-        <div className="flex items-center space-x-1.5 sm:space-x-2 bg-gradient-to-r from-[#0d2114] to-[#163620] text-[#fcf6ba] text-[10px] sm:text-xs font-bold uppercase tracking-widest px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#d4af37]/30 shadow-[0_0_15px_rgba(212,175,55,0.15)]">
-          <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#d4af37] animate-pulse" />
-          <span className="hidden sm:inline">Jointly Organised</span>
-          <span className="sm:hidden">RCSB &bull; RUAS</span>
+
+        <div className="flex items-center space-x-1.5 sm:space-x-2 bg-gradient-to-r from-[#17130e] to-[#241d14] text-[#fcf6ba] text-[10px] sm:text-xs font-bold uppercase tracking-widest px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#d4af37]/30 shadow-[0_0_15px_rgba(212,175,55,0.15)]">
+          <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#d4af37]" />
+          <span>Edition 5</span>
         </div>
       </header>
 
-      {/* MAIN CONTENT AREA */}
+      {/* MAIN */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center py-8 sm:py-12 px-3 sm:px-4">
-        
-        {/* LOADING STATE SCREEN */}
         <Loader loading={appState === 'loading'} />
 
         <AnimatePresence mode="wait">
-          {/* LANDING PAGE STATE */}
+          {/* LANDING */}
           {appState === 'landing' && (
             <motion.div
               key="landing"
@@ -113,150 +128,164 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5, ease: 'easeOut' }}
-              className="w-full max-w-2xl flex flex-col items-center text-center space-y-6 sm:space-y-10"
+              className="w-full max-w-2xl flex flex-col items-center text-center space-y-6 sm:space-y-9"
             >
-              {/* Hero Crest Shield Emblem */}
-              <div className="relative group flex items-center justify-center">
-                {/* Aura rings */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-[#d4af37]/20 to-[#aa771c]/10 rounded-full blur-2xl scale-125 pointer-events-none group-hover:scale-150 transition-transform duration-700" />
-                <div className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-[#d4af37]/20 animate-spin [animation-duration:20s]" />
-                
+              {/* Hero: king flanked by knight and rook */}
+              <div className="relative flex items-end justify-center space-x-3 sm:space-x-5">
+                <div className="absolute inset-0 bg-[#d4af37]/15 rounded-full blur-3xl scale-150 pointer-events-none" />
+                <ChessKnight className="relative w-12 h-12 sm:w-16 sm:h-16 text-[#e0ba7a]/70 -scale-x-100" strokeWidth={1.3} />
                 <motion.div
-                  animate={{ 
-                    rotateY: [0, 360],
-                  }}
-                  transition={{ 
-                    duration: 12, 
-                    repeat: Infinity, 
-                    repeatDelay: 8,
-                    ease: "easeInOut"
-                  }}
-                  className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 drop-shadow-[0_10px_25px_rgba(212,175,55,0.3)] relative z-10"
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                  className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full border border-[#d4af37]/40 bg-[#17130e]/80 flex items-center justify-center shadow-[0_10px_40px_rgba(212,175,55,0.3)]"
                 >
-                  <YodhaLogoSVG className="w-full h-full" />
+                  <ChessKing className="w-14 h-14 sm:w-20 sm:h-20 text-[#d4af37]" strokeWidth={1.3} />
                 </motion.div>
+                <ChessRook className="relative w-12 h-12 sm:w-16 sm:h-16 text-[#e0ba7a]/70" strokeWidth={1.3} />
               </div>
 
-              {/* Title & Banner Header */}
-              <div className="space-y-3 sm:space-y-4 max-w-xl">
-                <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#d4af37] text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em]">
-                  <Star className="w-3 h-3 fill-current text-[#d4af37]" />
-                  <span>Official Certificate Portal</span>
-                  <Star className="w-3 h-3 fill-current text-[#d4af37]" />
-                </div>
-
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-[0.2em] sm:tracking-[0.25em] uppercase font-serif text-gold-gradient drop-shadow-md">
-                  Project Yodha
+              {/* Title */}
+              <div className="space-y-2 sm:space-y-3 max-w-xl">
+                <p className="text-[11px] sm:text-xs uppercase font-bold tracking-[0.35em] text-[#e0ba7a]">
+                  PHF Nagaprakash Memorial
+                </p>
+                <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[0.08em] uppercase font-serif text-gold-gradient drop-shadow-md leading-tight">
+                  Chess Tournament
                 </h1>
-                
-                {/* Triple Metallic Divider Line */}
-                <div className="flex items-center justify-center space-x-3 w-40 sm:w-48 mx-auto pt-1">
+                <div className="flex items-center justify-center space-x-3 w-56 sm:w-64 mx-auto pt-1">
                   <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#d4af37]" />
-                  <div className="w-2 h-2 rotate-45 bg-[#d4af37] shadow-[0_0_8px_#d4af37]" />
+                  <span className="text-[11px] uppercase tracking-[0.3em] text-[#fcf6ba] font-semibold">Edition 5</span>
                   <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#d4af37]" />
                 </div>
               </div>
 
-              {/* Event & Speaker Information Feature Card */}
-              <div className="w-full glass-panel rounded-2xl p-4 sm:p-7 text-left space-y-3.5 sm:space-y-4 border border-[#d4af37]/25 shadow-xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-[#d4af37]/5 rounded-full blur-2xl pointer-events-none" />
+              {/* Event details */}
+              <div className="w-full glass-panel rounded-2xl p-4 sm:p-6 text-left space-y-4 relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 chess-strip opacity-60" />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 text-xs md:text-sm">
-                  {/* Column 1: Organizers */}
-                  <div className="space-y-1.5 p-3 sm:p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-[#d4af37]/80 block">
-                      Organised By
-                    </span>
-                    <p className="font-medium text-zinc-200 leading-snug text-xs sm:text-sm">
-                      <span className="text-[#fcf6ba] font-semibold">Rotaract Club of Swarna Bengaluru</span> &amp; <span className="text-[#fcf6ba] font-semibold">Rotaract Club of RUAS</span>
-                    </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm pt-1">
+                  <div className="flex items-start space-x-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                    <CalendarDays className="w-4 h-4 text-[#d4af37] mt-0.5 shrink-0" />
+                    <div>
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-[#d4af37]/80 block">Date</span>
+                      <p className="text-zinc-200 font-medium">Sunday, 13 Dec 2026</p>
+                    </div>
                   </div>
-
-                  {/* Column 2: Guest Speaker */}
-                  <div className="space-y-1.5 p-3 sm:p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-[#d4af37]/80 block">
-                      Guest Speaker Session
-                    </span>
-                    <p className="font-medium text-zinc-200 leading-snug text-xs sm:text-sm">
-                      <span className="text-white font-bold">JWO. Dilip Kumar Reddy</span>
-                    </p>
-                    <p className="text-xs text-[#d4af37] italic font-semibold">
-                      &ldquo;Kargil Through My Eyes&rdquo;
-                    </p>
+                  <div className="flex items-start space-x-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                    <MapPin className="w-4 h-4 text-[#d4af37] mt-0.5 shrink-0" />
+                    <div>
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-[#d4af37]/80 block">Venue</span>
+                      <p className="text-zinc-200 font-medium">Ramaiah Nursing College, Bengaluru</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start space-x-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                    <Users className="w-4 h-4 text-[#d4af37] mt-0.5 shrink-0" />
+                    <div>
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-[#d4af37]/80 block">Organised by</span>
+                      <p className="text-zinc-200 font-medium">Rotaract Club of Swarna Bengaluru</p>
+                    </div>
                   </div>
                 </div>
 
-                <p className="text-center text-zinc-300 text-xs md:text-sm font-sans pt-1">
-                  Enter your full name below to generate &amp; download your personalized <span className="text-[#d4af37] font-semibold">Certificate of Participation</span>.
+                <p className="text-center text-zinc-300 text-xs sm:text-sm">
+                  Thank you for playing! Enter your details to download your{' '}
+                  <span className="text-[#d4af37] font-semibold">Certificate of Participation</span>.
                 </p>
               </div>
 
-              {/* Form Input Glassmorphic Card */}
-              <form 
-                onSubmit={handleSubmit(onSubmit)} 
-                className="w-full max-w-md glass-panel-gold p-5 sm:p-8 md:p-9 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6 text-left relative"
+              {/* Form */}
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="w-full max-w-md glass-panel-gold p-5 sm:p-8 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6 text-left"
                 noValidate
               >
-                <div className="space-y-2 relative">
-                  <label 
-                    htmlFor="name" 
+                {/* Name */}
+                <div className="space-y-2">
+                  <label
+                    htmlFor="name"
                     className="text-[11px] sm:text-xs uppercase font-extrabold tracking-widest text-[#fcf6ba] flex items-center space-x-1.5"
                   >
                     <User className="w-4 h-4 text-[#d4af37]" />
-                    <span>Enter Your Full Name</span>
+                    <span>Full name (as it should appear)</span>
                   </label>
-                  
-                  <div className="relative flex items-center">
-                    <input
-                      id="name"
-                      type="text"
-                      placeholder="e.g. Aarcha U"
-                      aria-invalid={errors.name ? "true" : "false"}
-                      aria-describedby={errors.name ? "name-error" : undefined}
-                      className={`w-full bg-[#040906] text-white border ${
-                        errors.name ? 'border-red-500/80 focus:border-red-500' : 'border-[#d4af37]/30 focus:border-[#d4af37]'
-                      } px-3.5 sm:px-4 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base font-semibold font-sans tracking-wide transition-all outline-none bg-opacity-80 shadow-inner focus:shadow-[0_0_20px_rgba(212,175,55,0.2)]`}
-                      {...register('name')}
-                    />
-                  </div>
-
+                  <input
+                    id="name"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="e.g. Aarav Sharma"
+                    aria-invalid={errors.name ? 'true' : 'false'}
+                    aria-describedby={errors.name ? 'name-error' : undefined}
+                    className={`w-full bg-[#070605]/80 text-white border ${
+                      errors.name ? 'border-red-500/80 focus:border-red-500' : 'border-[#d4af37]/30 focus:border-[#d4af37]'
+                    } px-4 py-3 sm:py-3.5 rounded-xl text-base font-semibold tracking-wide transition-all outline-none shadow-inner focus:shadow-[0_0_20px_rgba(212,175,55,0.2)]`}
+                    {...register('name')}
+                  />
                   {errors.name && (
-                    <motion.span
-                      id="name-error"
-                      initial={{ opacity: 0, y: -5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="text-red-400 text-xs font-semibold mt-1 font-sans flex items-center"
-                    >
-                      <Star className="w-3.5 h-3.5 mr-1 fill-current text-red-500 animate-pulse" />
+                    <span id="name-error" className="text-red-400 text-xs font-semibold flex items-center">
+                      <AlertCircle className="w-3.5 h-3.5 mr-1" />
                       {errors.name.message}
-                    </motion.span>
+                    </span>
                   )}
                 </div>
 
-                {/* Generate Button */}
+                {/* Category */}
+                <fieldset className="space-y-2" aria-describedby={errors.category ? 'category-error' : undefined}>
+                  <legend className="text-[11px] sm:text-xs uppercase font-extrabold tracking-widest text-[#fcf6ba] flex items-center space-x-1.5 mb-2">
+                    <ChessKnight className="w-4 h-4 text-[#d4af37]" />
+                    <span>Category you played in</span>
+                  </legend>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {CATEGORIES.map((c) => {
+                      const active = selectedCategory === c.value;
+                      return (
+                        <label
+                          key={c.value}
+                          className={`relative cursor-pointer select-none rounded-xl border px-2 py-2.5 text-center transition-all ${
+                            active
+                              ? 'border-[#d4af37] bg-[#d4af37]/15 text-[#fcf6ba] shadow-[0_0_14px_rgba(212,175,55,0.3)]'
+                              : 'border-[#d4af37]/25 bg-[#070605]/60 text-zinc-300 hover:border-[#d4af37]/60'
+                          }`}
+                        >
+                          <input type="radio" value={c.value} className="sr-only" {...register('category')} />
+                          <span className="block text-sm font-bold">{c.value === 'OPEN' ? 'Open' : c.value}</span>
+                          <span className="block text-[10px] uppercase tracking-wider opacity-70">
+                            {c.value === 'OPEN' ? 'All ages' : c.label}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {errors.category && (
+                    <span id="category-error" className="text-red-400 text-xs font-semibold flex items-center">
+                      <AlertCircle className="w-3.5 h-3.5 mr-1" />
+                      {errors.category.message}
+                    </span>
+                  )}
+                </fieldset>
+
+                {/* Submit */}
                 <motion.button
                   type="submit"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className="w-full relative group overflow-hidden rounded-xl p-[2px] cursor-pointer animate-gold-glow shadow-xl"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#bf953f] via-[#fcf6ba] via-[#b38728] to-[#aa771c] opacity-90 group-hover:opacity-100 transition-opacity" />
-                  <div className="relative flex items-center justify-center space-x-2.5 bg-gradient-to-r from-[#0d2114] via-[#163620] to-[#0d2114] group-hover:from-[#112818] group-hover:to-[#163620] text-white py-3.5 sm:py-4 px-6 rounded-[10px] font-bold font-sans tracking-wider uppercase transition-all text-xs sm:text-sm shadow-inner">
-                    <Award className="w-4 h-4 sm:w-5 sm:h-5 text-[#d4af37] group-hover:scale-110 transition-transform" />
-                    <span className="text-[#fcf6ba] drop-shadow-sm">Generate Certificate</span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#bf953f] via-[#fcf6ba] to-[#aa771c] opacity-90 group-hover:opacity-100 transition-opacity" />
+                  <div className="relative flex items-center justify-center space-x-2.5 bg-gradient-to-r from-[#0f0d0a] via-[#241d14] to-[#0f0d0a] text-white py-3.5 sm:py-4 px-6 rounded-[10px] font-bold tracking-wider uppercase text-xs sm:text-sm">
+                    <Award className="w-4 h-4 sm:w-5 sm:h-5 text-[#d4af37]" />
+                    <span className="text-[#fcf6ba]">Get My Certificate</span>
                   </div>
                 </motion.button>
               </form>
 
-              {/* Service Motto Footer */}
-              <div className="flex space-x-2 items-center text-[#d4af37]/70 font-serif italic text-xs tracking-wider">
-                <span>&ldquo;Service Above Self&rdquo;</span>
-              </div>
+              <p className="text-[#d4af37]/70 font-serif italic text-xs tracking-wider">
+                Playing for a good cause = double the win
+              </p>
             </motion.div>
           )}
 
-          {/* CERTIFICATE DISPLAY STATE */}
-          {appState === 'certificate' && (
+          {/* CERTIFICATE */}
+          {appState === 'certificate' && participant && (
             <motion.div
               key="certificate"
               initial={{ opacity: 0, scale: 0.95 }}
@@ -265,48 +294,47 @@ export default function Home() {
               transition={{ type: 'spring', damping: 25, stiffness: 120 }}
               className="w-full flex flex-col items-center"
             >
-              {/* Header Title */}
-              <div className="text-center mb-4 sm:mb-5 space-y-1 sm:space-y-1.5">
-                <span className="text-xs uppercase tracking-[0.3em] font-bold text-[#d4af37] font-sans flex items-center justify-center">
-                  <Medal className="w-4 h-4 mr-1.5 fill-current text-[#d4af37]" />
-                  Your Certificate is Ready
+              <div className="text-center mb-4 sm:mb-5 space-y-1.5">
+                <span className="text-xs uppercase tracking-[0.3em] font-bold text-[#d4af37] flex items-center justify-center">
+                  <ChessKing className="w-4 h-4 mr-1.5" />
+                  Checkmate! Your certificate is ready
                 </span>
-                <p className="text-zinc-300 text-xs sm:text-sm font-sans max-w-sm">
-                  Review the preview below and select your preferred format to download.
+                <p className="text-zinc-300 text-xs sm:text-sm max-w-sm">
+                  Check your name and category below, then download it as a PDF or image.
                 </p>
               </div>
 
-              {/* Certificate scaled preview wrapper */}
-              <div 
-                className="w-full max-w-[1024px] flex items-center justify-center overflow-hidden rounded-xl shadow-2xl border-2 border-[#d4af37]/40 py-2 bg-[#040906]"
-                style={{ 
-                  height: `${scaledHeight + 16}px`,
-                }}
+              <div
+                className="w-full max-w-[1056px] flex items-center justify-center overflow-hidden rounded-xl shadow-2xl border-2 border-[#d4af37]/40 py-2 bg-[#070605]"
+                style={{ height: `${scaledHeight + 16}px` }}
               >
-                <CertificateTemplate ref={printRef} name={validatedName} scale={certificateScale} fontStyle={fontStyle} />
+                <CertificateTemplate
+                  ref={printRef}
+                  name={participant.name}
+                  category={getCategoryLabel(participant.category)}
+                  scale={certificateScale}
+                />
               </div>
 
-              {/* Control Download Buttons */}
-              <CertificateControls certificateRef={printRef} participantName={validatedName} />
+              <CertificateControls certificateRef={printRef} participantName={participant.name} />
 
-              {/* Reset Form Button */}
               <motion.button
-                onClick={handleReset}
+                onClick={handleEdit}
                 whileHover={{ scale: 1.05 }}
-                className="mt-6 flex items-center space-x-2 text-zinc-300 hover:text-[#fcf6ba] font-bold text-xs uppercase tracking-widest transition-colors font-sans py-2.5 px-5 rounded-full bg-[#112819]/60 hover:bg-[#112819]/90 border border-[#d4af37]/30 shadow-md"
+                className="mt-6 flex items-center space-x-2 text-zinc-300 hover:text-[#fcf6ba] font-bold text-xs uppercase tracking-widest transition-colors py-2.5 px-5 rounded-full bg-[#17130e]/70 hover:bg-[#241d14] border border-[#d4af37]/30 shadow-md cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#d4af37]" />
-                <span>Generate Another Certificate</span>
+                <span>Edit details / make another</span>
               </motion.button>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {/* FOOTER BAR */}
-      <footer className="relative z-20 w-full py-4 text-center border-t border-[#d4af37]/15 bg-[#040906] px-4 backdrop-blur-md">
-        <span className="text-[10px] text-zinc-400 uppercase tracking-widest font-sans font-semibold block">
-          PROJECT YODHA &copy; 2026 &bull; ROTARACT CLUB OF SWARNA BENGALURU &amp; ROTARACT CLUB OF RUAS
+      {/* FOOTER */}
+      <footer className="relative z-20 w-full py-4 text-center border-t border-[#d4af37]/15 bg-[#070605] px-4">
+        <span className="text-[10px] text-zinc-400 uppercase tracking-widest font-semibold block">
+          PHF Nagaprakash Memorial Chess Tournament &copy; 2026 &bull; Rotaract Club of Swarna Bengaluru &bull; #13andthriving
         </span>
       </footer>
     </div>
