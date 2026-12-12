@@ -305,7 +305,7 @@ export default function Home() {
               </div>
 
               <div
-                className="w-full max-w-[1056px] flex items-center justify-center overflow-hidden rounded-xl shadow-2xl border-2 border-[#d4af37]/40 py-2 bg-[#070605]"
+                className="w-full max-w-[1123px] flex items-center justify-center overflow-hidden rounded-xl shadow-2xl border-2 border-[#d4af37]/40 py-2 bg-[#070605]"
                 style={{ height: `${scaledHeight + 16}px` }}
               >
                 <CertificateTemplate

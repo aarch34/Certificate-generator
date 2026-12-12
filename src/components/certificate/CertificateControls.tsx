@@ -98,14 +98,14 @@ export const CertificateControls: React.FC<CertificateControlsProps> = ({
       const canvas = await renderCertificate(certificateRef.current);
       const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
-      // The certificate is US Letter landscape (11 x 8.5 in), same ratio as the Canva design.
+      // The certificate is A4 landscape (297 x 210 mm), same ratio as the Canva design.
       const pdf = new jsPDF({
         orientation: 'landscape',
-        unit: 'in',
-        format: 'letter',
+        unit: 'mm',
+        format: 'a4',
         compress: true,
       });
-      pdf.addImage(imgData, 'JPEG', 0, 0, 11, 8.5, undefined, 'FAST');
+      pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
       pdf.save(formatFileName(participantName, 'pdf'));
 
       showNotification('PDF certificate downloaded!', 'success');
