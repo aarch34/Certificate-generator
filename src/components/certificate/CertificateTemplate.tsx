@@ -2,9 +2,9 @@
 
 import React, { forwardRef } from 'react';
 
-// Native size of the Canva participation certificate (US Letter landscape, 1056 x 816).
-export const CERTIFICATE_WIDTH = 1056;
-export const CERTIFICATE_HEIGHT = 816;
+// Native size of the Canva participation certificate (A4 landscape, 1123 x 794).
+export const CERTIFICATE_WIDTH = 1123;
+export const CERTIFICATE_HEIGHT = 794;
 export const CERTIFICATE_PRINT_AREA_ID = 'chess-certificate-print-area';
 
 export interface CertificateTemplateProps {
@@ -74,7 +74,7 @@ export const CertificateTemplate = forwardRef<HTMLDivElement, CertificateTemplat
           {/* Participant name, between "proudly presented to" and the event line */}
           <div
             className="absolute flex items-center justify-center text-center pointer-events-none"
-            style={{ left: '170px', width: '716px', top: '352px', height: '72px' }}
+            style={{ left: '181.5px', width: '760px', top: '344px', height: '66px' }}
           >
             <span
               style={{
@@ -94,9 +94,9 @@ export const CertificateTemplate = forwardRef<HTMLDivElement, CertificateTemplat
           <div
             className="absolute pointer-events-none"
             style={{
-              left: '298px',
+              left: '331.5px',
               width: '460px',
-              top: '426px',
+              top: '413px',
               height: '1.5px',
               background: 'linear-gradient(90deg, transparent, #e0ba7a 15%, #e0ba7a 85%, transparent)',
             }}
@@ -105,7 +105,7 @@ export const CertificateTemplate = forwardRef<HTMLDivElement, CertificateTemplat
           {/* Category line */}
           <div
             className="absolute flex items-center justify-center text-center pointer-events-none"
-            style={{ left: '170px', width: '716px', top: '434px', height: '30px' }}
+            style={{ left: '181.5px', width: '760px', top: '419px', height: '30px' }}
           >
             <span
               style={{
