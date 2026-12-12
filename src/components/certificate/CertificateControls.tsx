@@ -31,6 +31,11 @@ const renderCertificate = (element: HTMLElement) =>
       const clonedArea = clonedDoc.getElementById(CERTIFICATE_PRINT_AREA_ID);
       if (clonedArea) {
         clonedArea.style.transform = 'none';
+        // Clear transforms on every ancestor too, so an entrance animation still in
+        // progress (e.g. a quick tap on mobile) can't shrink or shift the capture.
+        for (let el = clonedArea.parentElement; el; el = el.parentElement) {
+          el.style.transform = 'none';
+        }
         if (clonedArea.parentElement) {
           clonedArea.parentElement.style.transform = 'none';
           clonedArea.parentElement.style.width = `${CERTIFICATE_WIDTH}px`;
@@ -73,12 +78,17 @@ export const CertificateControls: React.FC<CertificateControlsProps> = ({
 
     try {
       const canvas = await renderCertificate(certificateRef.current);
+      // A Blob URL downloads more reliably on phones than a multi-MB data: URL.
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Canvas could not be encoded as PNG');
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = canvas.toDataURL('image/png');
+      link.href = url;
       link.download = formatFileName(participantName, 'png');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
       showNotification('PNG certificate downloaded!', 'success');
     } catch (error) {
