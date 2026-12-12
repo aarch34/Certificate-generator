@@ -295,11 +295,11 @@ export default function Home() {
               className="w-full flex flex-col items-center"
             >
               <div className="text-center mb-4 sm:mb-5 space-y-1.5">
-                <span className="text-xs uppercase tracking-[0.3em] font-bold text-[#d4af37] flex items-center justify-center">
-                  <ChessKing className="w-4 h-4 mr-1.5" />
+                <span className="block text-xs uppercase tracking-[0.15em] sm:tracking-[0.3em] font-bold text-[#d4af37] text-balance">
+                  <ChessKing className="inline-block w-4 h-4 mr-1.5 align-[-3px]" />
                   Checkmate! Your certificate is ready
                 </span>
-                <p className="text-zinc-300 text-xs sm:text-sm max-w-sm">
+                <p className="text-zinc-300 text-xs sm:text-sm max-w-sm mx-auto text-balance">
                   Check your name and category below, then download it as a PDF or image.
                 </p>
               </div>
